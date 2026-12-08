@@ -6,21 +6,17 @@ import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { normalizeUsername } from "@/lib/username";
 
 const profileSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  image: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  name: z.string().trim().min(1, "Name is required"),
+  username: z.string().trim().min(1, "Username is required"),
+  image: z.string().optional().or(z.literal("")),
 });
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string()
-    .min(8, "Must be at least 8 characters")
-    .regex(/[A-Z]/, "Must contain at least one uppercase letter")
-    .regex(/[a-z]/, "Must contain at least one lowercase letter")
-    .regex(/[0-9]/, "Must contain at least one number")
-    .regex(/[^A-Za-z0-9]/, "Must contain at least one special character"),
+  newPassword: z.string().min(1, "New password is required"),
 });
 
 async function getSessionUser() {
@@ -40,19 +36,19 @@ export async function updateProfile(data: any) {
       return { success: false, error: "Validation failed", fieldErrors: parsed.error.flatten().fieldErrors };
     }
 
-    // Check if email is taken by someone else
-    if (parsed.data.email !== user.email) {
-      const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-      if (existing) {
-        return { success: false, error: "Email is already taken" };
-      }
+    const normalizedUsername = normalizeUsername(parsed.data.username);
+
+    // Check if username is taken by someone else
+    const existing = await prisma.user.findUnique({ where: { username: normalizedUsername } });
+    if (existing && existing.id !== user.id) {
+      return { success: false, error: "Username is already taken" };
     }
 
     await prisma.user.update({
       where: { id: user.id },
       data: {
         name: parsed.data.name,
-        email: parsed.data.email,
+        username: normalizedUsername,
         image: parsed.data.image || null,
       },
     });

@@ -4,6 +4,8 @@ import prisma from "@/lib/db";
 import { dormitoryFeeSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 import { checkAdmin } from "@/lib/auth";
+import { notifyUser } from "@/lib/push";
+import { format } from "date-fns";
 
 export async function createFee(data: any) {
   try {
@@ -32,7 +34,19 @@ export async function createFee(data: any) {
       data: {
         ...parsed.data,
       },
+      include: { person: { select: { userId: true, fullName: true } } },
     });
+
+    if (fee.person?.userId) {
+      const periodText = `${format(new Date(fee.periodStart), "MMM d, yyyy")} – ${format(new Date(fee.periodEnd), "MMM d, yyyy")}`;
+      await notifyUser({
+        userId: fee.person.userId,
+        title: "Dormitory Fee Recorded",
+        message: `Payment of ${fee.amount.toLocaleString()} Ks recorded for ${periodText}.`,
+        url: "/fees",
+      });
+    }
+
     revalidatePath("/fees");
     revalidatePath("/");
     return { success: true, data: fee };
@@ -69,7 +83,19 @@ export async function updateFee(id: string, data: any) {
       data: {
         ...parsed.data,
       },
+      include: { person: { select: { userId: true, fullName: true } } },
     });
+
+    if (fee.person?.userId) {
+      const periodText = `${format(new Date(fee.periodStart), "MMM d, yyyy")} – ${format(new Date(fee.periodEnd), "MMM d, yyyy")}`;
+      await notifyUser({
+        userId: fee.person.userId,
+        title: "Dormitory Fee Updated",
+        message: `Your fee record was updated to ${fee.amount.toLocaleString()} Ks (${periodText}).`,
+        url: "/fees",
+      });
+    }
+
     revalidatePath("/fees");
     revalidatePath("/");
     return { success: true, data: fee };

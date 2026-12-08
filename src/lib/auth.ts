@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { username } from "better-auth/plugins";
 import prisma from "./db";
+import { normalizeUsername } from "./username";
 
 // Safely strip trailing slashes that Vercel or browsers sometimes append automatically
 const cleanUrl = (url: string | undefined) => url ? url.replace(/\/$/, "") : "";
@@ -18,7 +20,18 @@ export const auth = betterAuth({
     emailAndPassword: {
         enabled: true,
         requireEmailVerification: false,
+        minPasswordLength: 1,
+        maxPasswordLength: Number.MAX_SAFE_INTEGER,
     },
+    plugins: [
+        username({
+            displayUsername: false,
+            minUsernameLength: 1,
+            maxUsernameLength: 100,
+            usernameNormalization: normalizeUsername,
+            usernameValidator: (u) => u.trim().length > 0,
+        }),
+    ],
     // Custom logic to prevent public signup can be added via hooks,
     // but the simplest approach is simply NOT exposing a signup page
     // to the public, and only allowing admins to access the creation form.

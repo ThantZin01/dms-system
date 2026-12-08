@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 interface TopHeaderProps {
   role?: string;
   name?: string;
-  email?: string;
+  username?: string;
   image?: string | null;
 }
 
@@ -37,7 +37,7 @@ const routeMetaKeys: Record<string, { titleKey: string; sectionKey: string }> = 
   "/settings": { titleKey: "settings", sectionKey: "adminSection" },
 };
 
-export function TopHeader({ role, name, email, image }: TopHeaderProps) {
+export function TopHeader({ role, name, username, image }: TopHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const locale = useLocale();
@@ -190,7 +190,11 @@ export function TopHeader({ role, name, email, image }: TopHeaderProps) {
                     )}
                   </div>
                   <p className="text-xs text-[var(--muted-foreground)] truncate mt-0.5">
-                    {email || (role === "ADMIN" ? "System Administrator" : "Resident")}
+                    {username
+                      ? `@${username}`
+                      : role === "ADMIN"
+                      ? "System Administrator"
+                      : "Resident"}
                   </p>
                 </div>
 

@@ -1,12 +1,13 @@
 import { PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+import { hashPassword } from 'better-auth/crypto';
 import 'dotenv/config'; 
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const adminEmail = 'admin@dorm.com';
-  const adminPassword = 'adminpassword123'; // Must be at least 8 chars
+  const adminUsername = 'admin';
+  const adminEmail = 'admin@dms.local';
+  const adminPassword = 'adminpassword123';
   
   // Wipe existing ones
   await prisma.account.deleteMany({ where: {} });
@@ -15,6 +16,7 @@ async function main() {
   // Create admin user
   const user = await prisma.user.create({
     data: {
+      username: adminUsername,
       email: adminEmail,
       name: 'System Admin',
       role: 'ADMIN',
@@ -22,20 +24,20 @@ async function main() {
     }
   });
 
-  const hashedPassword = await bcrypt.hash(adminPassword, 10);
+  const hashedPassword = await hashPassword(adminPassword);
 
   // Create account
   await prisma.account.create({
     data: {
       userId: user.id,
-      accountId: adminEmail,
+      accountId: user.id,
       providerId: 'credential',
       password: hashedPassword
     }
   });
 
   console.log("✅ Admin user created securely!");
-  console.log("Email:", adminEmail);
+  console.log("Username:", adminUsername);
   console.log("Password:", adminPassword);
 }
 

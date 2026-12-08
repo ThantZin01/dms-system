@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { notifyUser } from "@/lib/push";
 
 export async function getUserNotifications() {
   try {
@@ -65,18 +66,14 @@ export async function markAllAsRead() {
   }
 }
 
-export async function createNotification(userId: string, title: string, message: string) {
+export async function createNotification(
+  userId: string,
+  title: string,
+  message: string,
+  url: string = "/"
+) {
   try {
-    await prisma.notification.create({
-      data: {
-        userId,
-        title,
-        message,
-      },
-    });
-    
-    // Attempt to revalidate path to reflect the new notification
-    // It's possible the user is currently on the app
+    await notifyUser({ userId, title, message, url });
     revalidatePath("/");
     return { success: true };
   } catch (error) {

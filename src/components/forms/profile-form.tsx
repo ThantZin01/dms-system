@@ -9,8 +9,6 @@ import {
   X,
   Image as ImageIcon,
   Video,
-  CheckCircle2,
-  Circle,
   Eye,
   EyeOff,
 } from "lucide-react";
@@ -23,11 +21,11 @@ import { useRouter } from "@/i18n/routing";
 export function ProfileForm({
   initialData,
 }: {
-  initialData: { name: string; email: string; image?: string | null };
+  initialData: { name: string; username: string; image?: string | null };
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialData.name);
-  const [email, setEmail] = useState(initialData.email);
+  const [username, setUsername] = useState(initialData.username);
   const [image, setImage] = useState(initialData.image || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -107,7 +105,7 @@ export function ProfileForm({
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const res = await updateProfile({ name, email, image: image.trim() });
+      const res = await updateProfile({ name, username, image: image.trim() });
       if (res.error) throw new Error(res.error);
 
       if (currentPassword || newPassword) {
@@ -132,14 +130,6 @@ export function ProfileForm({
     }
   };
 
-  const checks = [
-    { label: "8+ chars", ok: newPassword.length >= 8 },
-    { label: "Uppercase", ok: /[A-Z]/.test(newPassword) },
-    { label: "Lowercase", ok: /[a-z]/.test(newPassword) },
-    { label: "Number", ok: /[0-9]/.test(newPassword) },
-    { label: "Special", ok: /[^A-Za-z0-9]/.test(newPassword) },
-  ];
-
   if (!isEditing) {
     return (
       <div className="space-y-6">
@@ -155,8 +145,8 @@ export function ProfileForm({
             <p className="text-base font-bold text-[var(--foreground)] truncate">
               {name || "Unnamed User"}
             </p>
-            <p className="text-xs text-[var(--muted-foreground)] truncate mt-0.5">
-              {email || "—"}
+            <p className="text-xs text-[var(--muted-foreground)] truncate mt-0.5 font-mono">
+              {username ? `@${username}` : "—"}
             </p>
           </div>
           <Button
@@ -181,10 +171,10 @@ export function ProfileForm({
           </div>
           <div className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] p-3.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">
-              Email Address
+              Username
             </p>
-            <p className="text-sm font-semibold text-[var(--foreground)] mt-1 truncate">
-              {email || "—"}
+            <p className="text-sm font-semibold font-mono text-[var(--foreground)] mt-1 truncate">
+              {username || "—"}
             </p>
           </div>
           <div className="sm:col-span-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border)] p-3.5 flex items-center justify-between">
@@ -311,12 +301,14 @@ export function ProfileForm({
           />
         </div>
         <div>
-          <Label htmlFor="profile-email">Email Address</Label>
+          <Label htmlFor="profile-username">Username</Label>
           <Input
-            id="profile-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            id="profile-username"
+            type="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             required
           />
         </div>
@@ -384,28 +376,6 @@ export function ProfileForm({
             </div>
           </div>
         </div>
-
-        {newPassword.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {checks.map((c) => (
-              <span
-                key={c.label}
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium border ${
-                  c.ok
-                    ? "bg-[#EAF6ED] text-[#146B26] border-[#146B26]/20 dark:bg-[#2CA548]/15 dark:text-[#4ADE80]"
-                    : "bg-[var(--muted)] text-[var(--muted-foreground)] border-transparent"
-                }`}
-              >
-                {c.ok ? (
-                  <CheckCircle2 className="h-3 w-3" />
-                ) : (
-                  <Circle className="h-3 w-3 opacity-50" />
-                )}
-                {c.label}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-4 border-t border-[var(--border)]">

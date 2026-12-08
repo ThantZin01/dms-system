@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Edit2, Trash2, UserCircle, ShieldCheck, ChevronRight, Mail } from "lucide-react";
+import { Edit2, Trash2, UserCircle, ShieldCheck, ChevronRight, AtSign } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useRouter } from "@/i18n/routing";
 import { deleteAccountAction } from "@/actions/accounts";
+import { getDisplayUsername } from "@/lib/username";
 import { Modal } from "@/components/ui/modal";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { AccountForm } from "@/components/forms/account-form";
@@ -39,7 +40,8 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return (
-        a.name?.toLowerCase().includes(q) || a.email?.toLowerCase().includes(q)
+        a.name?.toLowerCase().includes(q) ||
+        getDisplayUsername(a).toLowerCase().includes(q)
       );
     });
   }, [accounts, search, roleFilter]);
@@ -68,7 +70,7 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
       render: (account) => (
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#002B5B] text-white text-xs font-bold">
-            {(account.name || account.email || "U").charAt(0).toUpperCase()}
+            {(account.name || getDisplayUsername(account) || "U").charAt(0).toUpperCase()}
           </div>
           <span className="font-semibold text-[var(--foreground)]">
             {account.name || "Unnamed User"}
@@ -77,10 +79,12 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
       ),
     },
     {
-      key: "email",
-      header: "Email",
+      key: "username",
+      header: "Username",
       render: (account) => (
-        <span className="text-[var(--muted-foreground)]">{account.email}</span>
+        <span className="text-[var(--muted-foreground)] font-mono text-xs">
+          @{getDisplayUsername(account)}
+        </span>
       ),
     },
     {
@@ -136,7 +140,7 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
       <DataToolbar
         searchQuery={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search accounts by name or email..."
+        searchPlaceholder="Search accounts by name or username..."
         filters={[
           { label: "All", value: "all", count: counts.all },
           { label: "Administrators", value: "ADMIN", count: counts.admin },
@@ -175,14 +179,14 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#002B5B] text-white text-sm font-bold">
-                  {(account.name || account.email || "U").charAt(0).toUpperCase()}
+                  {(account.name || getDisplayUsername(account) || "U").charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[var(--foreground)] truncate">
                     {account.name || "Unnamed User"}
                   </p>
-                  <p className="text-xs text-[var(--muted-foreground)] truncate mt-0.5">
-                    {account.email}
+                  <p className="text-xs text-[var(--muted-foreground)] truncate mt-0.5 font-mono">
+                    @{getDisplayUsername(account)}
                   </p>
                 </div>
               </div>
@@ -201,7 +205,7 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
         isOpen={!!viewingAccount}
         onClose={() => setViewingAccount(null)}
         title={viewingAccount?.name || "User Account"}
-        subtitle={viewingAccount?.email}
+        subtitle={viewingAccount ? `@${getDisplayUsername(viewingAccount)}` : undefined}
         variant="drawer"
       >
         {viewingAccount && (
@@ -209,11 +213,11 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between py-2.5 border-b border-[var(--border)]">
                 <span className="flex items-center gap-1.5 text-[var(--muted-foreground)]">
-                  <Mail className="h-3.5 w-3.5" />
-                  Email
+                  <AtSign className="h-3.5 w-3.5" />
+                  Username
                 </span>
-                <span className="font-semibold text-[var(--foreground)]">
-                  {viewingAccount.email}
+                <span className="font-semibold font-mono text-[var(--foreground)]">
+                  {getDisplayUsername(viewingAccount)}
                 </span>
               </div>
               <div className="flex items-center justify-between py-2.5 border-b border-[var(--border)]">
@@ -265,7 +269,7 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
         isOpen={!!editingAccount}
         onClose={() => setEditingAccount(null)}
         title="Edit User Account"
-        subtitle="Modify name, email, role, or reset password."
+        subtitle="Modify name, username, role, or reset password."
       >
         {editingAccount && (
           <AccountForm
@@ -281,7 +285,7 @@ export function AccountsTable({ accounts }: AccountsTableProps) {
         onConfirm={handleDelete}
         isLoading={isDeleting}
         title="Delete User Account"
-        message={`Are you sure you want to permanently delete the account for ${deleteTarget?.name || deleteTarget?.email}?`}
+        message={`Are you sure you want to permanently delete the account for ${deleteTarget?.name || getDisplayUsername(deleteTarget)}?`}
         confirmText="Delete Account"
       />
     </div>

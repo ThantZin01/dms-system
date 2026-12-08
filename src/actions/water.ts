@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { waterBottleSchema, waterPurchaseSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 import { checkAdmin } from "@/lib/auth";
+import { notifyUsers } from "@/lib/push";
 
 export async function getBottles() {
   try {
@@ -99,8 +100,21 @@ export async function logWaterPurchase(data: any) {
         sharedBy: {
           connect: parsed.data.sharedByIds.map((id: string) => ({ id }))
         }
-      }
+      },
+      include: { sharedBy: { select: { userId: true, fullName: true } } },
     });
+
+    const shareText = Math.round(costPerPerson).toLocaleString();
+    await notifyUsers(
+      purchase.sharedBy
+        .filter((p): p is { userId: string; fullName: string } => Boolean(p.userId))
+        .map((p) => ({
+          userId: p.userId,
+          title: "Water Restock Split",
+          message: `${parsed.data.quantity} water ${parsed.data.quantity === 1 ? "bottle" : "bottles"} restocked — your share is ${shareText} Ks.`,
+          url: "/water",
+        }))
+    );
 
     // Automatically fill empty bottles up to the quantity purchased
     const emptyBottles = await prisma.waterBottle.findMany({

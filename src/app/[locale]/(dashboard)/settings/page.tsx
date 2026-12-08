@@ -1,12 +1,14 @@
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageToggle } from "@/components/language-toggle";
 import { PWAInstallPrompt } from "@/components/ui/pwa-install-prompt";
+import { NotificationSettingsCard } from "@/components/ui/notification-settings-card";
 import { PageHeader } from "@/components/ui/page-header";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/db";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { ProfileForm } from "@/components/forms/profile-form";
+import { getDisplayUsername } from "@/lib/username";
 
 export default async function SettingsPage() {
   const [session, t, tCommon] = await Promise.all([
@@ -44,7 +46,7 @@ export default async function SettingsPage() {
             <ProfileForm
               initialData={{
                 name: user.name || "",
-                email: user.email || "",
+                username: getDisplayUsername(user),
                 image: user.image,
               }}
             />
@@ -80,6 +82,8 @@ export default async function SettingsPage() {
               </label>
               <LanguageToggle />
             </div>
+
+            <NotificationSettingsCard />
           </div>
 
           <PWAInstallPrompt variant="outline" mode="card" />

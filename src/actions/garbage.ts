@@ -4,6 +4,7 @@ import prisma from "@/lib/db";
 import { garbageRecordSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 import { checkAdmin } from "@/lib/auth";
+import { notifyUser } from "@/lib/push";
 
 export async function createGarbageRecord(data: any) {
   try {
@@ -29,22 +30,33 @@ export async function createGarbageRecord(data: any) {
   try {
     const record = await prisma.garbageRecord.create({
       data: parsed.data,
+      include: { person: { select: { id: true, userId: true, fullName: true } } },
     });
 
-    // After creating the record, the rotation changes. 
-    // Find who is 'Up Next' now and send them a notification if they have an account.
+    // After creating the record, the rotation changes.
+    // Find who is 'Up Next' now and send them an in-app + direct device notification.
     const rotationRes = await getGarbageRotation();
-    if (rotationRes.success && rotationRes.data && rotationRes.data.length > 0) {
-      const nextPerson = rotationRes.data[0];
-      if (nextPerson.userId) {
-        await prisma.notification.create({ // Trigger TS reload
-          data: {
-            userId: nextPerson.userId,
-            title: "Garbage Duty Alert! 🗑️",
-            message: `Hey ${nextPerson.fullName}, it is now your turn to throw the garbage!`,
-          }
-        });
-      }
+    const nextPerson =
+      rotationRes.success && rotationRes.data && rotationRes.data.length > 0
+        ? rotationRes.data[0]
+        : null;
+
+    if (nextPerson?.userId) {
+      await notifyUser({
+        userId: nextPerson.userId,
+        title: "Garbage Duty Alert",
+        message: `Hey ${nextPerson.fullName}, it is now your turn to throw the garbage!`,
+        url: "/garbage",
+      });
+    }
+
+    if (record.person?.userId && record.person.userId !== nextPerson?.userId) {
+      await notifyUser({
+        userId: record.person.userId,
+        title: "Garbage Turn Logged",
+        message: `Your garbage duty record has been logged. Thank you, ${record.person.fullName}!`,
+        url: "/garbage",
+      });
     }
 
     revalidatePath("/garbage");

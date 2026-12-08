@@ -23,11 +23,11 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 interface SidebarProps {
   role?: string;
   name?: string;
-  email?: string;
+  username?: string;
   image?: string | null;
 }
 
-export function Sidebar({ role, name, email, image }: SidebarProps) {
+export function Sidebar({ role, name, username, image }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations("Sidebar");
@@ -199,7 +199,11 @@ export function Sidebar({ role, name, email, image }: SidebarProps) {
                 {name || "User"}
               </p>
               <p className="text-[11px] text-slate-400 truncate">
-                {role === "ADMIN" ? "Administrator" : email || "Resident"}
+                {role === "ADMIN"
+                  ? "Administrator"
+                  : username
+                  ? `@${username}`
+                  : "Resident"}
               </p>
             </div>
           )}

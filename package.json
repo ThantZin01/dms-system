@@ -14,6 +14,7 @@
     "@prisma/adapter-neon": "latest",
     "@prisma/client": "latest",
     "@serwist/next": "^9.5.12",
+    "@types/web-push": "^3.6.4",
     "bcryptjs": "^3.0.3",
     "better-auth": "^1.7.2",
     "clsx": "^2.1.1",
@@ -29,6 +30,7 @@
     "recharts": "^3.10.1",
     "serwist": "^9.5.12",
     "tailwind-merge": "^3.6.0",
+    "web-push": "^4.0.0",
     "ws": "^8.21.3",
     "zod": "^4.5.4"
   },

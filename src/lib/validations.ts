@@ -33,14 +33,16 @@ export const expenseSchema = z.object({
 });
 
 export const accountSchema = z.object({
-  name: z.string().min(2, 'Name is required'),
-  email: z.string().email('Invalid email address'),
-  password: z.string()
-    .min(8, "Must be at least 8 characters")
-    .regex(/[A-Z]/, "Must contain at least one uppercase letter")
-    .regex(/[a-z]/, "Must contain at least one lowercase letter")
-    .regex(/[0-9]/, "Must contain at least one number")
-    .regex(/[^A-Za-z0-9]/, "Must contain at least one special character"),
+  name: z.string().trim().min(1, "Name is required"),
+  username: z.string().trim().min(1, "Username is required"),
+  password: z.string().min(1, "Password is required"),
+  role: z.enum(['ADMIN', 'STUDENT']),
+});
+
+export const editAccountSchema = z.object({
+  name: z.string().trim().min(1, "Name is required"),
+  username: z.string().trim().min(1, "Username is required"),
+  password: z.string().optional(),
   role: z.enum(['ADMIN', 'STUDENT']),
 });
 

@@ -31,10 +31,10 @@ import { PWAInstallPrompt } from "@/components/ui/pwa-install-prompt";
 interface MobileNavProps {
   role?: string;
   name?: string;
-  email?: string;
+  username?: string;
 }
 
-export function MobileNav({ role, name, email }: MobileNavProps) {
+export function MobileNav({ role, name, username }: MobileNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -285,8 +285,10 @@ export function MobileNav({ role, name, email }: MobileNavProps) {
               <p className="text-xs font-semibold text-[var(--foreground)] truncate">
                 {name || "Signed in"}
               </p>
-              {email && (
-                <p className="text-[11px] text-[var(--muted-foreground)] truncate">{email}</p>
+              {username && (
+                <p className="text-[11px] text-[var(--muted-foreground)] truncate">
+                  @{username}
+                </p>
               )}
             </div>
             <button

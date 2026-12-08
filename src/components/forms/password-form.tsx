@@ -70,7 +70,6 @@ export function PasswordForm() {
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           required
-          minLength={8}
           className="w-full rounded-xl border border-white/20 bg-white/50 px-4 py-3 text-base shadow-inner backdrop-blur-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/20 dark:border-white/10 dark:bg-black/20 dark:text-white transition-all" 
           placeholder="••••••••" 
         />

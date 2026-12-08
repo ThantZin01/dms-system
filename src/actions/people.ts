@@ -3,8 +3,8 @@
 import prisma from "@/lib/db";
 import { personSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
-import { auth, checkAdmin } from "@/lib/auth";
-import { headers } from "next/headers";
+import { checkAdmin } from "@/lib/auth";
+import { notifyUser } from "@/lib/push";
 
 export async function createPerson(data: any) {
   try {
@@ -30,6 +30,17 @@ export async function createPerson(data: any) {
     const person = await prisma.person.create({
       data: parsed.data,
     });
+
+    if (person.userId) {
+      const roomText = person.roomNumber ? ` (Room ${person.roomNumber})` : "";
+      await notifyUser({
+        userId: person.userId,
+        title: "Resident Profile Linked",
+        message: `Your account is now linked to ${person.fullName}${roomText}.`,
+        url: "/people",
+      });
+    }
+
     revalidatePath("/people");
     revalidatePath("/");
     return { success: true, data: person };
@@ -75,6 +86,17 @@ export async function updatePerson(id: string, data: any) {
       where: { id },
       data: parsed.data,
     });
+
+    if (person.userId) {
+      const roomText = person.roomNumber ? `Room ${person.roomNumber}` : "No room assigned";
+      await notifyUser({
+        userId: person.userId,
+        title: "Resident Profile Updated",
+        message: `Your dormitory profile was updated (${roomText} • ${person.isActive ? "Active" : "Inactive"}).`,
+        url: "/people",
+      });
+    }
+
     revalidatePath("/people");
     revalidatePath("/");
     return { success: true, data: person };

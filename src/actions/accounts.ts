@@ -1,10 +1,11 @@
 "use server";
 
 import prisma from "@/lib/db";
-import { accountSchema } from "@/lib/validations";
+import { accountSchema, editAccountSchema } from "@/lib/validations";
 import { revalidatePath } from "next/cache";
 import { hashPassword } from "better-auth/crypto";
 import { checkAdmin, auth } from "@/lib/auth";
+import { normalizeUsername, usernameToInternalEmail } from "@/lib/username";
 
 export async function createAccountAction(data: any) {
   try {
@@ -24,29 +25,45 @@ export async function createAccountAction(data: any) {
   }
 
   try {
-    const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+    const normalizedUsername = normalizeUsername(parsed.data.username);
+
+    const existing = await prisma.user.findUnique({
+      where: { username: normalizedUsername },
+    });
     if (existing) {
-        throw new Error("User with this email already exists");
+      throw new Error("This username is already taken");
+    }
+
+    let internalEmail = usernameToInternalEmail(normalizedUsername);
+    const existingEmail = await prisma.user.findUnique({
+      where: { email: internalEmail },
+    });
+    if (existingEmail) {
+      internalEmail = `${normalizedUsername.replace(/[^a-z0-9]/g, "") || "user"}_${Date.now()}@dms.local`;
     }
 
     // Use better-auth directly so it creates the exact Account structure it expects
     // Note: We intentionally don't pass headers so it doesn't log the admin out
     const response = await auth.api.signUpEmail({
       body: {
-        email: parsed.data.email,
+        email: internalEmail,
+        username: normalizedUsername,
         password: parsed.data.password,
         name: parsed.data.name || "",
-      }
+      },
     });
 
     if (!response || !response.user) {
-      throw new Error("Failed to create user with better-auth");
+      throw new Error("Failed to create user");
     }
 
-    // Update the role after creation
+    // Update the role and ensure username is persisted
     const user = await prisma.user.update({
       where: { id: response.user.id },
-      data: { role: parsed.data.role },
+      data: {
+        role: parsed.data.role,
+        username: normalizedUsername,
+      },
     });
 
     revalidatePath("/accounts");
@@ -74,21 +91,25 @@ export async function editAccountAction(id: string, data: any) {
     return { success: false, error: error.message };
   }
 
-  const parsed = accountSchema.safeParse(data);
+  const parsed = editAccountSchema.safeParse(data);
 
   if (!parsed.success) {
     return { success: false, error: "Validation failed", fieldErrors: parsed.error.flatten().fieldErrors };
   }
 
   try {
-    // Check if email is already taken by another user
-    const existing = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+    const normalizedUsername = normalizeUsername(parsed.data.username);
+
+    // Check if username is already taken by another user
+    const existing = await prisma.user.findUnique({
+      where: { username: normalizedUsername },
+    });
     if (existing && existing.id !== id) {
-      throw new Error("User with this email already exists");
+      throw new Error("This username is already taken");
     }
 
     const updateData: any = {
-      email: parsed.data.email,
+      username: normalizedUsername,
       name: parsed.data.name,
       role: parsed.data.role,
     };
@@ -98,7 +119,7 @@ export async function editAccountAction(id: string, data: any) {
       data: updateData,
     });
 
-    if (parsed.data.password) {
+    if (parsed.data.password && parsed.data.password.length > 0) {
       const hashedPassword = await hashPassword(parsed.data.password);
       await prisma.account.updateMany({
         where: { userId: id, providerId: "credential" },

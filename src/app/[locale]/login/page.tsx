@@ -9,7 +9,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  Mail,
+  User,
   Lock,
   Sun,
   Moon,
@@ -24,7 +24,7 @@ import { PWAInstallPrompt } from "@/components/ui/pwa-install-prompt";
 import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -42,16 +42,26 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername) {
+      setError("Username is required.");
+      return;
+    }
+    if (!password) {
+      setError("Password is required.");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
-    const { error: signInError } = await authClient.signIn.email({
-      email,
+    const { error: signInError } = await authClient.signIn.username({
+      username: trimmedUsername,
       password,
     });
 
     if (signInError) {
-      setError(signInError.message || "Invalid email or password.");
+      setError(signInError.message || "Invalid username or password.");
       setLoading(false);
     } else {
       router.push("/");
@@ -255,29 +265,31 @@ export default function LoginPage() {
                 Welcome back
               </h2>
               <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-                Enter your email and password to continue
+                Enter your username and password to continue
               </p>
             </div>
 
             <form className="space-y-4" onSubmit={handleLogin}>
               <div>
                 <label
-                  htmlFor="email"
+                  htmlFor="username"
                   className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5"
                 >
-                  Email Address
+                  Username
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                   <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
+                    id="username"
+                    type="text"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     required
                     className="block w-full h-11 rounded-xl border border-slate-300/90 dark:border-slate-700 bg-[var(--surface)] pl-10 pr-4 text-sm text-[var(--foreground)] placeholder:text-slate-400 hover:border-slate-400 dark:hover:border-slate-500 focus:border-[#002B5B] dark:focus:border-[#2D7DD2] focus:outline-none focus:ring-2 focus:ring-[#002B5B]/15 dark:focus:ring-[#2D7DD2]/25 transition-colors"
-                    placeholder="admin@dorm.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
                   />
                 </div>
               </div>

@@ -10,6 +10,7 @@ export default async function proxy(request: NextRequest) {
 	const session = !!sessionCookie;
 
 	const isAuthRoute = request.nextUrl.pathname.startsWith("/api/auth") || request.nextUrl.pathname.startsWith("/api/setup");
+	const isApiRoute = request.nextUrl.pathname.startsWith("/api/");
     const isLoginRoute = request.nextUrl.pathname.includes("/login");
 
 	if (isAuthRoute) {
@@ -17,8 +18,15 @@ export default async function proxy(request: NextRequest) {
 	}
 
 	if (!session && !isLoginRoute) {
+        if (isApiRoute) {
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
         // Must go to login. We'll redirect to /login and let intl handle adding the locale.
 		return NextResponse.redirect(new URL("/login", request.url));
+	}
+
+	if (isApiRoute) {
+		return NextResponse.next();
 	}
     
     // Removed the redirect to "/" if session exists on login route to prevent 

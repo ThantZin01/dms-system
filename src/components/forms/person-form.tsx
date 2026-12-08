@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { toast } from "react-hot-toast";
 import { z } from "zod";
 import { useRouter } from "@/i18n/routing";
+import { getDisplayUsername } from "@/lib/username";
 
 type FormData = z.input<typeof personSchema>;
 
@@ -128,11 +129,14 @@ export function PersonForm({
           <Label htmlFor="userId">Linked User Account</Label>
           <Select id="userId" {...register("userId")}>
             <option value="">None (No login account)</option>
-            {users.map((user) => (
-              <option key={user.id} value={user.id}>
-                {user.name ? `${user.name} (${user.email})` : user.email}
-              </option>
-            ))}
+            {users.map((user) => {
+              const handle = getDisplayUsername(user);
+              return (
+                <option key={user.id} value={user.id}>
+                  {user.name ? `${user.name} (@${handle})` : `@${handle}`}
+                </option>
+              );
+            })}
           </Select>
           <p className="text-[11px] text-[var(--muted-foreground)] mt-1.5">
             Linked users receive automated garbage turn alerts and notifications.

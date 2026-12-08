@@ -19,6 +19,7 @@ import { PersonForm } from "@/components/forms/person-form";
 import { useRouter } from "@/i18n/routing";
 import { format } from "date-fns";
 import { useTranslations } from "next-intl";
+import { getDisplayUsername } from "@/lib/username";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -92,8 +93,8 @@ export function PeopleTable({ people, isAdmin, users }: PeopleTableProps) {
               {person.fullName}
             </p>
             {person.user && (
-              <p className="text-[11px] text-[var(--muted-foreground)] truncate">
-                {person.user.email}
+              <p className="text-[11px] text-[var(--muted-foreground)] truncate font-mono">
+                @{getDisplayUsername(person.user)}
               </p>
             )}
           </div>
@@ -333,7 +334,11 @@ export function PeopleTable({ people, isAdmin, users }: PeopleTableProps) {
               <DetailRow
                 icon={Link2}
                 label="Linked Account"
-                value={viewingPerson.user ? viewingPerson.user.email : "Not linked"}
+                value={
+                  viewingPerson.user
+                    ? `@${getDisplayUsername(viewingPerson.user)}`
+                    : "Not linked"
+                }
               />
             </div>
 

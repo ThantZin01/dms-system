@@ -1,15 +1,26 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Bell, Check, CheckCheck } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Bell, BellRing, Check, CheckCheck } from "lucide-react";
 import { getUserNotifications, markAsRead, markAllAsRead } from "@/actions/notifications";
 import { formatDistanceToNow } from "date-fns";
+import { useRouter } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { toast } from "react-hot-toast";
+import {
+  DeviceNotificationStatus,
+  enableDeviceNotifications,
+  getNotificationPermission,
+  hasActivePushSubscription,
+  isNotificationSupported,
+  showLocalDeviceNotification,
+} from "@/lib/push-client";
 
 interface NotificationItem {
   id: string;
   title: string;
   message: string;
+  url?: string | null;
   isRead: boolean;
   createdAt: Date | string;
 }
@@ -20,8 +31,17 @@ type BadgingNavigator = Navigator & {
 };
 
 export function NotificationBell() {
+  const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [permission, setPermission] = useState<DeviceNotificationStatus>("unsupported");
+  const seenIdsRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    if (isNotificationSupported()) {
+      setPermission(getNotificationPermission());
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     let active = true;
@@ -32,7 +52,35 @@ export function NotificationBell() {
       try {
         const res = await getUserNotifications();
         if (active && res.data) {
-          setNotifications(res.data);
+          const incoming = res.data as NotificationItem[];
+
+          // Trigger direct OS/browser notification for newly arrived unread items
+          // when Service Worker Web Push is not already handling them (e.g. dev mode)
+          if (seenIdsRef.current !== null) {
+            const newUnread = incoming.filter(
+              (n) => !n.isRead && !seenIdsRef.current!.has(n.id)
+            );
+            if (
+              newUnread.length > 0 &&
+              isNotificationSupported() &&
+              Notification.permission === "granted"
+            ) {
+              const pushActive = await hasActivePushSubscription();
+              if (!pushActive) {
+                for (const item of newUnread.slice(0, 3)) {
+                  void showLocalDeviceNotification({
+                    title: item.title,
+                    message: item.message,
+                    url: item.url || "/",
+                    tag: `dms-notif-${item.id}`,
+                  });
+                }
+              }
+            }
+          }
+
+          seenIdsRef.current = new Set(incoming.map((n) => n.id));
+          setNotifications(incoming);
         }
       } catch {
         // Silently skip transient network errors while polling
@@ -42,7 +90,7 @@ export function NotificationBell() {
     void loadNotifications();
     const interval = setInterval(() => {
       void loadNotifications();
-    }, 30000);
+    }, 15000);
     const handleVisibilityOrOnline = () => {
       if (document.visibilityState === "visible" && navigator.onLine) {
         void loadNotifications();
@@ -80,6 +128,32 @@ export function NotificationBell() {
   const handleMarkAllAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     await markAllAsRead();
+  };
+
+  const handleNotificationClick = async (notification: NotificationItem) => {
+    if (!notification.isRead) {
+      await handleMarkAsRead(notification.id);
+    }
+    if (notification.url) {
+      setIsOpen(false);
+      router.push(notification.url);
+    }
+  };
+
+  const handleEnableAlerts = async () => {
+    const result = await enableDeviceNotifications();
+    setPermission(result.permission);
+    if (result.permission === "granted") {
+      toast.success("Phone & desktop notifications enabled!");
+      await showLocalDeviceNotification({
+        title: "Dormitory MS Alerts Active",
+        message: "You will receive direct alerts for your related dormitory updates.",
+        url: "/",
+        tag: "dms-bell-enabled",
+      });
+    } else if (result.permission === "denied") {
+      toast.error("Notifications are blocked in your browser settings.");
+    }
   };
 
   return (
@@ -123,6 +197,22 @@ export function NotificationBell() {
               )}
             </div>
 
+            {permission === "default" && (
+              <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#EAF1F8]/70 dark:bg-[#2D7DD2]/10 border-b border-[var(--border)]">
+                <span className="text-[11px] font-medium text-[var(--foreground)]">
+                  Get alerts directly on this device
+                </span>
+                <button
+                  type="button"
+                  onClick={handleEnableAlerts}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#002B5B] dark:bg-[#1E6BB8] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+                >
+                  <BellRing className="h-3 w-3" />
+                  Enable
+                </button>
+              </div>
+            )}
+
             <div className="max-h-[380px] overflow-y-auto">
               {notifications.length === 0 ? (
                 <div className="px-4 py-10 text-center">
@@ -136,10 +226,12 @@ export function NotificationBell() {
                   {notifications.map((notification) => (
                     <div
                       key={notification.id}
+                      onClick={() => handleNotificationClick(notification)}
                       className={cn(
                         "px-4 py-3 flex items-start gap-3 transition-colors",
+                        notification.url && "cursor-pointer",
                         !notification.isRead
-                          ? "bg-[#EAF1F8]/55 dark:bg-[#2D7DD2]/10"
+                          ? "bg-[#EAF1F8]/55 dark:bg-[#2D7DD2]/10 hover:bg-[#EAF1F8]/80 dark:hover:bg-[#2D7DD2]/15"
                           : "hover:bg-[var(--muted)]/50"
                       )}
                     >
@@ -165,7 +257,10 @@ export function NotificationBell() {
                       {!notification.isRead && (
                         <button
                           type="button"
-                          onClick={() => handleMarkAsRead(notification.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void handleMarkAsRead(notification.id);
+                          }}
                           className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-[var(--surface)] hover:text-[#146B26] dark:hover:text-[#4ADE80] transition-colors cursor-pointer"
                           title="Mark as read"
                         >
