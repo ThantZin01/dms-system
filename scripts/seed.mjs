@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { hashPassword, verifyPassword } from 'better-auth/crypto';
+import { createLocalAccountIssuer } from '@better-auth/core/db';
 import 'dotenv/config';
 
 const prisma = new PrismaClient();
@@ -44,6 +45,7 @@ async function main() {
       userId: user.id,
       accountId: user.id,
       providerId: 'credential',
+      issuer: createLocalAccountIssuer('credential'),
       password: hashedPassword,
     },
   });
