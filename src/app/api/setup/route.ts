@@ -23,7 +23,7 @@ export async function GET(req: Request) {
       body: {
         email: "admin@dms.local",
         username: "admin",
-        password: "password123",
+        password: "admin",
         name: "System Admin",
       },
       headers: req.headers,
